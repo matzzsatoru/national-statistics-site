@@ -3,6 +3,7 @@
 
 import {
   AGE_STRUCTURE,
+  ASEAN,
   GENERATIONS,
   GDP_GROWTH,
   GDP_NOMINAL,
@@ -36,13 +37,92 @@ function kpiCard(h) {
 
 // Peta petak 38 provinsi + baris info provinsi yang diklik.
 // tiles: [{name, col, row, pop}]; dark = di atas latar gelap.
-export function tileMapBlock(dark = false) {
+export function tileMapBlock(dark = false, cell = 40) {
   const tiles = TILEMAP.map((t) => ({ ...t, pop: popByName(t.name) }));
   return `<div class="map-block">
-    <div class="map-wrap">${tileMap(tiles, { dark, cell: 40 })}</div>
+    <div class="map-wrap">${tileMap(tiles, { dark, cell })}</div>
     ${tileLegend(dark)}
     <p class="map-readout" id="map-readout">Klik salah satu petak untuk melihat provinsinya — warna menunjukkan jumlah penduduk: terakota berarti di atas 30 juta jiwa.</p>
   </div>`;
+}
+
+// ---- Perbandingan ASEAN ----
+// Lima ukuran, satu sumber per ukuran supaya antarnegara bisa dibandingkan.
+export const ASEAN_INDICATORS = {
+  pop: { label: 'Penduduk', unit: 'juta jiwa', format: (v) => fmtId(v, 1) + ' jt' },
+  gdp: { label: 'PDB', unit: 'miliar US$', format: (v) => 'US$' + fmtId(v, 0) + ' M' },
+  cap: { label: 'PDB per kapita', unit: 'US$', format: (v) => 'US$' + fmtId(v, 0) },
+  life: { label: 'Harapan hidup', unit: 'tahun', format: (v) => fmtId(v, 1) + ' thn' },
+  hdi: { label: 'IPM', unit: 'skala 0–1', format: (v) => fmtId(v, 3) },
+};
+
+export function aseanSorted(indicator) {
+  return [...ASEAN].sort((a, b) => b[indicator] - a[indicator]);
+}
+
+export function aseanChartHtml(indicator) {
+  const cfg = ASEAN_INDICATORS[indicator];
+  const items = aseanSorted(indicator).map((c) => ({ label: c.name, value: c[indicator] }));
+  return hbarChart(items, { title: `ASEAN menurut ${cfg.label.toLowerCase()}`, format: cfg.format, highlight: 'Indonesia' });
+}
+
+export function aseanRows(indicator) {
+  return aseanSorted(indicator)
+    .map((c, i) => `<tr${c.name === 'Indonesia' ? ' class="hl"' : ''}><td class="num">${i + 1}</td><td><strong>${c.name}</strong></td><td class="num">${fmtId(c.pop, 1)}</td><td class="num">${fmtId(c.gdp, 1)}</td><td class="num">${fmtId(c.cap, 0)}</td><td class="num">${fmtId(c.life, 1)}</td><td class="num">${fmtId(c.hdi, 3)}</td></tr>`)
+    .join('');
+}
+
+function aseanToggleButtons(current) {
+  const keys = ['pop', 'gdp', 'cap', 'life', 'hdi'];
+  return `<div class="toggle" role="group" aria-label="Ukuran perbandingan">
+    ${keys.map((k) => `<button type="button" data-asean="${k}" class="${current === k ? 'active' : ''}">${ASEAN_INDICATORS[k].label}</button>`).join('')}
+  </div>`;
+}
+
+export function viewAsean(state) {
+  const ind = state.aseanIndicator || 'pop';
+  const cfg = ASEAN_INDICATORS[ind];
+  return `
+  ${sectionHead('Indonesia di ASEAN', 'Sepuluh negara Asia Tenggara dalam lima ukuran — penduduk, ekonomi, dan kualitas hidup. Satu sumber per ukuran supaya angkanya bisa dibandingkan.')}
+  <section class="kpi-grid small">
+    ${kpiCard({ value: '#1', label: 'Penduduk terbanyak ASEAN — 283,5 jt jiwa', source: 'Bank Dunia 2024', delta: '2,4× Filipina, terbanyak kedua', deltaDir: 'good', accent: 'teal' })}
+    ${kpiCard({ value: '#1', label: 'PDB terbesar ASEAN — US$1.396 M', source: 'Bank Dunia 2024', delta: 'Lebih besar dari Singapura + Malaysia', deltaDir: 'good', accent: 'amber' })}
+    ${kpiCard({ value: '#5', label: 'PDB per kapita — US$4.925', source: 'Bank Dunia 2024', delta: 'Di bawah Singapura, Brunei, Malaysia, Thailand', accent: 'amber' })}
+    ${kpiCard({ value: '#6', label: 'IPM — 0,728 (kategori Tinggi)', source: 'UNDP 2023', delta: 'Di bawah rata-rata ASEAN 0,745', accent: 'teal' })}
+  </section>
+  ${chartCard('asean-chart', `ASEAN menurut <span id="asean-chart-title">${cfg.label.toLowerCase()}</span>`, 'Pilih ukuran lain di atas grafik untuk mengurutkan ulang. Indonesia ditandai jingga pada grafik.', aseanChartHtml(ind), 'Bank Dunia 2024; UNDP, Human Development Report 2025', `<div class="controls">${aseanToggleButtons(ind)}</div>`)}
+  <section class="card">
+    <h3>Tabel perbandingan ASEAN</h3>
+    <p class="card-blurb">Diurutkan menurut <span id="asean-sort-label">${cfg.label.toLowerCase()} (${cfg.unit})</span>. Baris Indonesia ditandai supaya mudah ditemukan.</p>
+    <div class="table-wrap">
+      <table class="prov-table">
+        <thead>
+          <tr>
+            <th class="num">#</th>
+            <th>Negara</th>
+            <th class="num">Penduduk (jt)</th>
+            <th class="num">PDB (US$ M)</th>
+            <th class="num">PDB/kapita (US$)</th>
+            <th class="num">Harapan hidup</th>
+            <th class="num">IPM</th>
+          </tr>
+        </thead>
+        <tbody id="asean-rows">${aseanRows(ind)}</tbody>
+      </table>
+    </div>
+    ${SRC('Bank Dunia, World Development Indicators 2024 (penduduk, PDB, PDB per kapita, harapan hidup); UNDP, Human Development Report 2025 (IPM, data 2023).')}
+  </section>
+  <section class="card">
+    <h3>Apa artinya buat Indonesia</h3>
+    <ul class="fact-list">
+      <li><strong>Pasar terbesar:</strong> penduduk 283,5 juta jiwa — 2,4 kali Filipina yang terbanyak kedua — dan PDB US$1.396 miliar, terbesar di ASEAN.</li>
+      <li><strong>Tapi belum kaya:</strong> PDB per kapita US$4.925 baru peringkat 5 — di bawah Singapura (US$94.897), Brunei (US$33.153), Malaysia (US$11.874), dan Thailand (US$7.387).</li>
+      <li><strong>Kualitas hidup mengejar:</strong> IPM 0,728 (UNDP) peringkat 6 dari 10 — di bawah rata-rata ASEAN 0,745 — sementara BPS mencatat IPM 75,02 untuk 2024 dengan metode nasional.</li>
+      <li><strong>Harapan hidup:</strong> 71,3 tahun menurut Bank Dunia — terendah keenam di ASEAN; Singapura tertinggi (83,3 tahun).</li>
+    </ul>
+    <p class="card-blurb">Catatan metode: angka Indonesia di halaman ini memakai standar Bank Dunia/UNDP agar bisa dibandingkan antarnegara. BPS mencatat umur harapan hidup 74,15 tahun (2024) dan IPM 75,02 — keduanya memakai metode berbeda, jadi jangan dibandingkan langsung dengan angka tabel ini.</p>
+    ${SRC('Bank Dunia; UNDP, Human Development Report 2025')}
+  </section>`;
 }
 
 function sectionHead(title, blurb) {
@@ -130,7 +210,7 @@ export function viewHome(state) {
           <a class="btn" href="#/ekonomi">Lihat ekonomi</a>
           <a class="btn ghost-light" href="#/tentang">Sumber data</a>
         </div>
-        <p class="hero-chips">8 halaman · 38 provinsi · 0 iklan · Bisa offline</p>
+        <p class="hero-chips">9 halaman · 38 provinsi · 10 negara ASEAN · 0 iklan · Bisa offline</p>
       </div>
       <div class="hero-map">
         ${tileMapBlock(true)}
@@ -147,6 +227,17 @@ export function viewHome(state) {
   <section class="kpi-grid" aria-label="Angka kunci 2024">${kpis}</section>
 
   ${chartCard('pop-chart', 'Penduduk terus bertambah', 'Jumlah penduduk pertengahan tahun, 2015–2024. Dalam sepuluh tahun terakhir penduduk bertambah sekitar 26 juta jiwa.', popChartHtml(state.popRange, state.popType), 'BPS, Proyeksi Penduduk &amp; Sensus Penduduk 2020', `<div class="controls">${rangeButtons(state.popRange)}${toggleButtons('pop', state.popType)}</div>`)}
+
+  <section class="card asean-teaser">
+    <h3>Indonesia di ASEAN</h3>
+    <p class="card-blurb">Penduduk terbanyak dan ekonomi terbesar di Asia Tenggara — tapi PDB per kapita baru peringkat 5 dan IPM peringkat 6 dari 10 negara.</p>
+    <div class="asean-mini">
+      <div><strong>#1</strong><span>Penduduk &amp; PDB</span></div>
+      <div><strong>#5</strong><span>PDB per kapita</span></div>
+      <div><strong>#6</strong><span>IPM</span></div>
+    </div>
+    <p><a href="#/asean">Bandingkan 10 negara ASEAN →</a></p>
+  </section>
 
   <section class="split">
     <div class="card">
@@ -177,6 +268,7 @@ export function viewHome(state) {
       <a href="#/pendidikan"><strong>Pendidikan</strong><span>Melek aksara, lama sekolah &amp; IPM</span></a>
       <a href="#/kesehatan"><strong>Kesehatan</strong><span>Harapan hidup &amp; stunting balita</span></a>
       <a href="#/provinsi"><strong>Provinsi</strong><span>Tabel 38 provinsi, bisa dicari &amp; diurutkan</span></a>
+      <a href="#/asean"><strong>ASEAN</strong><span>Indonesia dibanding 9 negara tetangga</span></a>
     </div>
   </section>`;
 }
@@ -407,7 +499,7 @@ export function viewProvinsi() {
   <section class="card">
     <h3>Peta penduduk 2024</h3>
     <p class="card-blurb">Satu petak untuk satu provinsi, disusun mengikuti letak geografisnya dan diwarnai menurut jumlah penduduk. Tiga petak terakota adalah tiga provinsi terpadat: Jawa Barat, Jawa Timur, dan Jawa Tengah.</p>
-    ${tileMapBlock(false)}
+    ${tileMapBlock(false, 32)}
   </section>
   <section class="card">
     <div class="prov-tools">
@@ -456,6 +548,8 @@ export function viewTentang() {
       <li><strong>Badan Pusat Statistik (BPS)</strong> — Jumlah penduduk &amp; proyeksi penduduk 2015–2024; PDB, pertumbuhan ekonomi &amp; pangsa sektor (Berita Resmi Statistik 5 Feb 2025); inflasi Desember y-on-y; kemiskinan September; Sakernas Agustus 2024 (TPT, angkatan kerja, upah); IPM &amp; komponennya 2021–2024; angka melek aksara 2021–2024; penduduk menurut provinsi pertengahan 2024.</li>
       <li><strong>BPS, Survei Penduduk Antar Sensus (SUPAS) 2025</strong> — struktur umur, generasi, rasio ketergantungan 45,05, TFR 2,13.</li>
       <li><strong>Kementerian Kesehatan, Survei Status Gizi Indonesia (SSGI) 2019–2024</strong> — prevalensi stunting, wasting, dan gizi lebih balita.</li>
+      <li><strong>Bank Dunia, World Development Indicators 2024</strong> — penduduk, PDB, PDB per kapita, dan harapan hidup sepuluh negara ASEAN (halaman ASEAN).</li>
+      <li><strong>UNDP, Human Development Report 2025 (data 2023)</strong> — IPM sepuluh negara ASEAN (halaman ASEAN).</li>
       <li><strong>Pembaruan 2025</strong> — BPS, Berita Resmi Statistik 2025–2026 (penduduk 2025, PDB 2025, IPM 2025, kemiskinan September 2025).</li>
     </ul>
     <p>Periksa angka aslinya di situs resmi: <a href="https://www.bps.go.id">bps.go.id</a> dan <a href="https://www.kemkes.go.id">kemkes.go.id</a>.</p>
@@ -468,6 +562,7 @@ export function viewTentang() {
       <li>Pengangguran memakai <strong>Tingkat Pengangguran Terbuka (TPT) Agustus</strong> dari Sakernas.</li>
       <li>Inflasi memakai angka <strong>Desember year-on-year</strong>.</li>
       <li>Pembulatan: jumlah penduduk provinsi dijumlahkan bisa berbeda 0,1 ribu jiwa dari total nasional karena pembulatan.</li>
+      <li>Halaman ASEAN memakai standar Bank Dunia/UNDP agar antarnegara bisa dibandingkan; angka Indonesia di sana (harapan hidup 71,3 tahun, IPM 0,728) memakai metode berbeda dari BPS (74,15 tahun; IPM 75,02).</li>
       <li>Data terakhir diperbarui: November 2026. Edisi angka utama: 2024.</li>
     </ul>
   </section>`;

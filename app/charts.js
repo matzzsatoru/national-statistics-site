@@ -1,6 +1,7 @@
 // Pembangun grafik SVG tanpa pustaka: batang, garis, donat, sparkline, dan
 // peta petak (tile grid map). Semua grafik memakai viewBox sehingga responsif.
 
+import { TILE_LABELS } from './data.js';
 const COLORS = {
   bar: '#14684f',
   barAlt: '#2a7f6f',
@@ -150,7 +151,8 @@ export function hbarChart(items, opts = {}) {
   items.forEach((p, i) => {
     const y = padT + i * rowH;
     const w = (p.value / max) * iw;
-    const color = i === 0 ? '#c96f2e' : `url(#${gid})`;
+    const isHi = opts.highlight ? p.label === opts.highlight : i === 0;
+    const color = isHi ? '#c96f2e' : `url(#${gid})`;
     s += `<text x="${padL - 10}" y="${y + 17}" text-anchor="end" font-size="13" fill="${COLORS.text}">${esc(p.label)}</text>`;
     s += `<rect x="${padL}" y="${y + 4}" width="${Math.max(2, w).toFixed(1)}" height="18" rx="4" fill="${color}"><title>${esc(p.label)}: ${esc(fmt(p.value))}</title></rect>`;
     s += `<text x="${(padL + w + 8).toFixed(1)}" y="${y + 18}" font-size="12" font-weight="700" fill="${COLORS.text}">${esc(fmt(p.value))}</text>`;
@@ -267,6 +269,16 @@ export function tileMap(tiles, opts = {}) {
     const fill = colors[bucket];
     const label = `${t.name}: ${(t.pop / 1000).toFixed(2).replace('.', ',')} jt jiwa (${((t.pop / 281603.8) * 100).toFixed(1).replace('.', ',')}% Indonesia)`;
     s += `<rect class="tile" data-prov="${esc(t.name)}" x="${x}" y="${y}" width="${cell}" height="${cell}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.5"><title>${esc(label)}</title></rect>`;
+    // Nama singkat di atas petak, supaya peta terbaca sebagai atlas, bukan
+    // sekadar hiasan. Ukuran huruf dihitung dari panjang label (lebar huruf
+    // tebal ~0,68em) supaya teks tidak meluber keluar petak. pointer-events
+    // none: klik tetap jatuh ke petak.
+    const short = TILE_LABELS[t.name];
+    if (short) {
+      const fs = Math.min(cell >= 40 ? 10.5 : 8.5, (cell * 0.94) / (short.length * 0.68)).toFixed(1);
+      const ink = dark ? (bucket <= 1 ? '#eaf6ef' : '#0a3527') : (bucket >= 3 ? '#ffffff' : '#0e4d3a');
+      s += `<text class="tile-label" x="${x + cell / 2}" y="${(y + cell / 2 + fs * 0.35).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${ink}" pointer-events="none">${esc(short)}</text>`;
+    }
   }
   s += '</svg>';
   return s;

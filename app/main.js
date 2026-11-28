@@ -3,9 +3,13 @@
 
 import { PROVINCES } from './data.js';
 import {
+  ASEAN_INDICATORS,
+  aseanChartHtml,
+  aseanRows,
   gdpChartHtml,
   popChartHtml,
   provinceRows,
+  viewAsean,
   viewEkonomi,
   viewHome,
   viewKesehatan,
@@ -23,6 +27,7 @@ const state = {
   popRange: 'all',
   popType: 'bar',
   gdpType: 'bar',
+  aseanIndicator: 'pop',
   provQuery: '',
   provSortKey: 'pop',
   provSortDir: -1,
@@ -36,6 +41,7 @@ const ROUTES = {
   '/pendidikan': { title: 'Pendidikan — Statistik Indonesia', render: () => viewPendidikan() },
   '/kesehatan': { title: 'Kesehatan — Statistik Indonesia', render: () => viewKesehatan() },
   '/provinsi': { title: '38 Provinsi — Statistik Indonesia', render: () => viewProvinsi() },
+  '/asean': { title: 'Indonesia di ASEAN — Statistik Indonesia', render: () => viewAsean(state) },
   '/tentang': { title: 'Tentang & Sumber Data — Statistik Indonesia', render: () => viewTentang() },
 };
 
@@ -140,6 +146,22 @@ app.addEventListener('click', (event) => {
       if (box) box.innerHTML = gdpChartHtml(state.gdpType);
     }
     syncToggleGroup(typeBtn);
+    return;
+  }
+  // Pengalih ukuran perbandingan ASEAN: grafik + urutan tabel ikut berubah.
+  const aseanBtn = event.target.closest('[data-asean]');
+  if (aseanBtn) {
+    state.aseanIndicator = aseanBtn.getAttribute('data-asean');
+    const cfg = ASEAN_INDICATORS[state.aseanIndicator];
+    const box = document.getElementById('asean-chart');
+    if (box) box.innerHTML = aseanChartHtml(state.aseanIndicator);
+    const rows = document.getElementById('asean-rows');
+    if (rows) rows.innerHTML = aseanRows(state.aseanIndicator);
+    const titleEl = document.getElementById('asean-chart-title');
+    if (titleEl) titleEl.textContent = cfg.label.toLowerCase();
+    const sortEl = document.getElementById('asean-sort-label');
+    if (sortEl) sortEl.textContent = `${cfg.label.toLowerCase()} (${cfg.unit})`;
+    syncToggleGroup(aseanBtn);
     return;
   }
   const th = event.target.closest('th[data-sort]');

@@ -254,6 +254,69 @@ export const TILEMAP = [
   { name: 'Papua Selatan', col: 13, row: 6 },
 ];
 
+// ---- Perbandingan ASEAN ----
+// Sepuluh negara anggota ASEAN, 2024 (penduduk, PDB & harapan hidup: Bank
+// Dunia; IPM: UNDP Human Development Report 2025, data 2023). PDB per kapita
+// = PDB dibagi penduduk, dari sumber yang sama — bukan angka terpisah.
+// Catatan: angka Indonesia di sini memakai standar Bank Dunia agar bisa
+// dibandingkan antarnegara; BPS mencatat umur harapan hidup 74,15 tahun
+// (2024) dan IPM 75,02 — keduanya memakai metode berbeda.
+export const ASEAN = [
+  { name: 'Indonesia', pop: 283.49, gdp: 1396.3, cap: 4925, life: 71.3, hdi: 0.728 },
+  { name: 'Malaysia', pop: 35.56, gdp: 422.2, cap: 11874, life: 76.8, hdi: 0.819 },
+  { name: 'Singapura', pop: 6.04, gdp: 572.9, cap: 94897, life: 83.3, hdi: 0.946 },
+  { name: 'Thailand', pop: 71.67, gdp: 529.4, cap: 7387, life: 76.6, hdi: 0.798 },
+  { name: 'Vietnam', pop: 100.99, gdp: 476.3, cap: 4717, life: 74.7, hdi: 0.766 },
+  { name: 'Filipina', pop: 115.84, gdp: 461.7, cap: 3985, life: 69.9, hdi: 0.72 },
+  { name: 'Brunei Darussalam', pop: 0.46, gdp: 15.3, cap: 33153, life: 75.5, hdi: 0.837 },
+  { name: 'Kamboja', pop: 17.64, gdp: 46.4, cap: 2628, life: 70.8, hdi: 0.606 },
+  { name: 'Laos', pop: 7.77, gdp: 16.5, cap: 2124, life: 69.2, hdi: 0.617 },
+  { name: 'Myanmar', pop: 54.5, gdp: 74.1, cap: 1359, life: 67.1, hdi: 0.609 },
+];
+
+// Label singkat untuk petak peta (singkatan yang umum dipakai di Indonesia).
+// Hanya petak yang namanya muat ditulis; sisanya tetap bisa diklik.
+export const TILE_LABELS = {
+  Aceh: 'Aceh',
+  'Sumatera Utara': 'Sumut',
+  'Sumatera Barat': 'Sumbar',
+  Riau: 'Riau',
+  'Kepulauan Riau': 'Kepri',
+  Jambi: 'Jambi',
+  'Sumatera Selatan': 'Sumsel',
+  'Kepulauan Bangka Belitung': 'Babel',
+  Bengkulu: 'Bengkulu',
+  Lampung: 'Lampung',
+  Banten: 'Banten',
+  'DKI Jakarta': 'DKI',
+  'Jawa Barat': 'Jabar',
+  'Jawa Tengah': 'Jateng',
+  'Jawa Timur': 'Jatim',
+  'DI Yogyakarta': 'DIY',
+  Bali: 'Bali',
+  'Nusa Tenggara Barat': 'NTB',
+  'Nusa Tenggara Timur': 'NTT',
+  'Kalimantan Barat': 'Kalbar',
+  'Kalimantan Tengah': 'Kalteng',
+  'Kalimantan Selatan': 'Kalsel',
+  'Kalimantan Timur': 'Kaltim',
+  'Kalimantan Utara': 'Kaltara',
+  'Sulawesi Utara': 'Sulut',
+  'Sulawesi Tengah': 'Sulteng',
+  'Sulawesi Selatan': 'Sulsel',
+  'Sulawesi Tenggara': 'Sultra',
+  'Sulawesi Barat': 'Sulbar',
+  Maluku: 'Maluku',
+  'Maluku Utara': 'Malut',
+  Gorontalo: 'Gorontalo',
+  Papua: 'Papua',
+  'Papua Barat': 'Pabar',
+  'Papua Barat Daya': 'Pabdaya',
+  'Papua Tengah': 'Papteng',
+  'Papua Pegunungan': 'Pappeg',
+  'Papua Selatan': 'Papsel',
+};
+
 // Penduduk tiap provinsi menurut namanya (ribu jiwa), untuk pewarnaan peta.
 export function popByName(name) {
   const p = PROVINCES.find((x) => x.name === name);
